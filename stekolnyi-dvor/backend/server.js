@@ -15,6 +15,48 @@ console.log('🚀 START SERVER (упрощенная версия)');
 // Подключение к базе данных
 const db = require('./config/database');
 
+// ============================================
+// ИНИЦИАЛИЗАЦИЯ БАЗЫ ДАННЫХ - СОЗДАНИЕ ТАБЛИЦ
+// ============================================
+// Создание таблицы wishlist, если её нет
+db.run(`
+    CREATE TABLE IF NOT EXISTS wishlist (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL,
+        product_id INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(session_id, product_id)
+    )
+`, (err) => {
+    if (err) {
+        console.error('❌ Ошибка создания таблицы wishlist:', err.message);
+    } else {
+        console.log('✅ Таблица wishlist создана/проверена');
+    }
+});
+
+// Создание таблицы для заказов (если нужна)
+db.run(`
+    CREATE TABLE IF NOT EXISTS orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_number TEXT NOT NULL UNIQUE,
+        customer_name TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        customer_email TEXT,
+        products TEXT NOT NULL,
+        total_amount REAL NOT NULL,
+        status TEXT DEFAULT 'new',
+        comment TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+`, (err) => {
+    if (err) {
+        console.error('❌ Ошибка создания таблицы orders:', err.message);
+    } else {
+        console.log('✅ Таблица orders создана/проверена');
+    }
+});
+
 // Импорт моделей
 const Wishlist = require('./models/Wishlist');
 
@@ -30,9 +72,9 @@ app.set('layout', 'layout');
 // ============================================
 // ХЕЛПЕР ДЛЯ ПОЛУЧЕНИЯ ПЕРВОГО ИЗОБРАЖЕНИЯ
 // ============================================
-app.locals.getFirstImage = function(product) {
+app.locals.getFirstImage = function (product) {
     if (!product) return '/images/placeholder.jpg';
-    
+
     // Проверяем поле images (JSON массив)
     if (product.images) {
         try {
@@ -40,16 +82,16 @@ app.locals.getFirstImage = function(product) {
             if (Array.isArray(images) && images.length > 0) {
                 return images[0];
             }
-        } catch(e) {
+        } catch (e) {
             // Если не удалось распарсить
         }
     }
-    
+
     // Если есть image_url (старое поле)
     if (product.image_url) {
         return product.image_url;
     }
-    
+
     return '/images/placeholder.jpg';
 };
 
@@ -147,9 +189,9 @@ app.set('layout', 'layout');
 // ============================================
 // ХЕЛПЕР ДЛЯ ПОЛУЧЕНИЯ ПЕРВОГО ИЗОБРАЖЕНИЯ
 // ============================================
-app.locals.getFirstImage = function(product) {
+app.locals.getFirstImage = function (product) {
     if (!product) return '/images/placeholder.jpg';
-    
+
     // Проверяем поле images (JSON массив)
     if (product.images) {
         try {
@@ -157,16 +199,16 @@ app.locals.getFirstImage = function(product) {
             if (Array.isArray(images) && images.length > 0) {
                 return images[0];
             }
-        } catch(e) {
+        } catch (e) {
             // Если не удалось распарсить
         }
     }
-    
+
     // Если есть image_url (старое поле)
     if (product.image_url) {
         return product.image_url;
     }
-    
+
     return '/images/placeholder.jpg';
 };
 
@@ -185,7 +227,7 @@ app.get('/contacts', mainController.contacts);
 
 // Вход для админа
 app.get('/login', (req, res) => {
-    res.render('pages/login', { 
+    res.render('pages/login', {
         title: 'Вход для администратора',
         error: null,
         user: null
@@ -194,7 +236,7 @@ app.get('/login', (req, res) => {
 
 app.post('/login', (req, res) => {
     const { email, password } = req.body;
-    
+
     if (email === 'admin@stekolnyi-dvor.ru' && password === 'admin123') {
         req.session.user = {
             id: 1,
@@ -208,7 +250,7 @@ app.post('/login', (req, res) => {
             res.redirect('/admin');
         });
     } else {
-        res.render('pages/login', { 
+        res.render('pages/login', {
             title: 'Вход для администратора',
             error: 'Неверный email или пароль',
             user: null
@@ -270,13 +312,13 @@ app.post('/admin/orders/update-status/:id', isAdmin, mainController.adminOrderUp
 // API для формы обратной связи
 app.post('/api/contact', async (req, res) => {
     const { name, phone, email, message } = req.body;
-    
+
     console.log('📨 Новое сообщение с сайта:');
     console.log(`   Имя: ${name}`);
     console.log(`   Телефон: ${phone}`);
     console.log(`   Email: ${email || 'Не указан'}`);
     console.log(`   Сообщение: ${message}`);
-    
+
     // Формируем HTML письма
     const html = `
         <h2>📨 Новое сообщение с сайта "Стекольный двор"</h2>
@@ -288,7 +330,7 @@ app.post('/api/contact', async (req, res) => {
         <hr>
         <p><small>Сообщение отправлено с сайта ${new Date().toLocaleString('ru-RU')}</small></p>
     `;
-    
+
     const text = `
 Новое сообщение с сайта "Стекольный двор"
 
@@ -302,7 +344,7 @@ ${message}
 ---
 Сообщение отправлено с сайта ${new Date().toLocaleString('ru-RU')}
     `;
-    
+
     // Отправляем email
     const { sendEmail } = require('./config/email');
     const emailResult = await sendEmail(
@@ -311,7 +353,7 @@ ${message}
         html,
         text
     );
-    
+
     if (emailResult.success) {
         res.json({
             success: true,
@@ -328,7 +370,7 @@ ${message}
 
 // Обработка 404
 app.use((req, res) => {
-    res.status(404).render('pages/error', { 
+    res.status(404).render('pages/error', {
         message: 'Страница не найдена',
         title: '404 - Страница не найдена'
     });
@@ -337,7 +379,7 @@ app.use((req, res) => {
 // Обработка ошибок
 app.use((err, req, res, next) => {
     console.error('❌ Error:', err);
-    res.status(500).render('pages/error', { 
+    res.status(500).render('pages/error', {
         message: 'Внутренняя ошибка сервера: ' + err.message,
         title: '500 - Ошибка сервера'
     });
