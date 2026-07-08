@@ -1,8 +1,4 @@
 node_modules/
 .env
-database.sqlite
-sessions.sqlite
-upload/
-uploads/
 .DS_Store
 *.log
